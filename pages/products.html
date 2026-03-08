@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Shop — FreshMart</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="products.html" class="active">Shop</a>
+    <a href="orders.html">My Orders</a>
+    <a href="login.html" id="auth-link">Login</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <a class="nav-cart" href="cart.html">🛒 <span id="cart-count">0</span></a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <h1 class="page-title">All Products 🛍️</h1>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-bar" id="search" type="text" placeholder="Search products…" oninput="applyFilters()"/>
+  </div>
+
+  <!-- Category filters -->
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px;" id="cat-filters">
+    <button class="cat-card active" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="all" onclick="setFilter('all',this)">All</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="fruits"     onclick="setFilter('fruits',this)">🍓 Fruits</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="vegetables" onclick="setFilter('vegetables',this)">🥦 Veg</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="dairy"      onclick="setFilter('dairy',this)">🥛 Dairy</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="bakery"     onclick="setFilter('bakery',this)">🍞 Bakery</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="beverages"  onclick="setFilter('beverages',this)">🥤 Drinks</button>
+    <button class="cat-card" style="padding:8px 18px;border-radius:50px;font-size:.85rem;" data-cat="snacks"     onclick="setFilter('snacks',this)">🍪 Snacks</button>
+  </div>
+
+  <div id="product-grid" class="product-grid">
+    <div class="loader"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<footer class="footer">🥦 FreshMart — College E-Commerce Project</footer>
+
+<script type="module">
+import { db }                      from '../js/firebase-config.js';
+import { collection, onSnapshot,
+         orderBy, query }          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { addToCart, updateCartBadge } from '../js/cart.js';
+import { initNav }                 from '../js/auth-nav.js';
+
+initNav('../');
+
+let allProducts = [];
+let activeFilter = 'all';
+
+// Pre-select category from URL param
+const urlCat = new URLSearchParams(location.search).get('cat');
+if (urlCat) {
+  activeFilter = urlCat;
+  document.querySelectorAll('[data-cat]').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === urlCat);
+  });
+}
+
+// Live listener — updates instantly when admin adds/edits/deletes products
+const q = query(collection(db, 'products'), orderBy('createdAt','desc'));
+onSnapshot(q, snap => {
+  allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  applyFilters();
+}, err => {
+  document.getElementById('product-grid').innerHTML =
+    `<p style="color:red">Firebase error: ${err.message}</p>`;
+});
+
+window.setFilter = (cat, btn) => {
+  activeFilter = cat;
+  document.querySelectorAll('[data-cat]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+};
+
+window.applyFilters = () => {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  let items = allProducts;
+  if (activeFilter !== 'all') items = items.filter(p => p.category === activeFilter);
+  if (q) items = items.filter(p => p.name.toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q));
+  renderGrid(items);
+};
+
+function renderGrid(products) {
+  const grid = document.getElementById('product-grid');
+  if (products.length === 0) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔍</div><h3>No products found</h3><p>Try a different search or category.</p></div>`;
+    return;
+  }
+  grid.innerHTML = products.map(p => {
+    const stockOk = p.stock > 0;
+    const thumb = p.imageUrl
+      ? `<div class="product-img"><img src="${p.imageUrl}" alt="${p.name}" loading="lazy"/></div>`
+      : `<div class="product-img">${p.emoji || '🛒'}</div>`;
+    return `
+      <div class="product-card" onclick="location.href='product-detail.html?id=${p.id}'">
+        ${thumb}
+        <div class="product-body">
+          <span class="product-cat">${p.category}</span>
+          <div class="product-name">${p.name}</div>
+          <div class="product-desc">${p.description || ''}</div>
+          <div class="product-meta">
+            <span class="product-price">₹${p.price}</span>
+            <span class="stock-badge ${stockOk ? 'in-stock' : 'out-stock'}">${stockOk ? `${p.stock} left` : 'Out of stock'}</span>
+          </div>
+          <button class="btn-add" ${stockOk ? '' : 'disabled'}
+            onclick="event.stopPropagation(); window._add('${p.id}','${p.name.replace(/'/g,"\\'")}','${p.emoji||'🛒'}',${p.price},'${p.imageUrl||''}')">
+            ${stockOk ? '+ Add to Cart' : 'Out of Stock'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window._add = addToCart;
+</script>
+</body>
+</html>

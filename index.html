@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>FreshMart — Smart Grocery Store</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links">
+    <a href="index.html" class="active">Home</a>
+    <a href="pages/products.html">Shop</a>
+    <a href="pages/orders.html">My Orders</a>
+    <a href="pages/login.html" id="auth-link">Login</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <a class="nav-cart" href="pages/cart.html">🛒 <span id="cart-count">0</span></a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <span class="hero-tag">Fresh · Fast · Firebase 🚀</span>
+    <h1>Your Smart<br/><span class="hl">Grocery Store</span></h1>
+    <p>Browse fresh products, add to cart, and order instantly. Admin-managed catalog via Firebase.</p>
+    <a href="pages/products.html" class="btn-primary">Shop Now →</a>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-circle"></div>
+    <div class="float-card fc1">🥕 Carrots — ₹25</div>
+    <div class="float-card fc2">🍎 Apples — ₹80</div>
+    <div class="float-card fc3">🥛 Milk — ₹55</div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="section">
+  <h2>Shop by Category</h2>
+  <div class="cat-grid">
+    <div class="cat-card" onclick="goShop('fruits')">🍓 Fruits</div>
+    <div class="cat-card" onclick="goShop('vegetables')">🥦 Vegetables</div>
+    <div class="cat-card" onclick="goShop('dairy')">🧀 Dairy</div>
+    <div class="cat-card" onclick="goShop('bakery')">🍞 Bakery</div>
+    <div class="cat-card" onclick="goShop('beverages')">🥤 Beverages</div>
+    <div class="cat-card" onclick="goShop('snacks')">🍪 Snacks</div>
+  </div>
+</section>
+
+<!-- FEATURED PRODUCTS (live from Firebase) -->
+<section class="section section-alt">
+  <h2>Featured Products</h2>
+  <div id="featured-grid" class="product-grid">
+    <div class="loader"><div class="spinner"></div></div>
+  </div>
+</section>
+
+<footer class="footer">🥦 FreshMart — HTML + CSS + JS + Firebase | College E-Commerce Project</footer>
+
+<script type="module">
+import { db }                          from './js/firebase-config.js';
+import { collection, query, limit,
+         orderBy, onSnapshot }         from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { auth }                        from './js/firebase-config.js';
+import { onAuthStateChanged }          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getCart, updateCartBadge,
+         addToCart }                   from './js/cart.js';
+
+// ── Cart badge
+updateCartBadge();
+
+// ── Auth nav
+onAuthStateChanged(auth, user => {
+  const link = document.getElementById('auth-link');
+  const name = document.getElementById('nav-username');
+  if (user) {
+    name.textContent = `👤 ${user.displayName || user.email.split('@')[0]}`;
+    link.textContent = 'Logout';
+    link.href = '#';
+    link.onclick = async () => {
+      const { signOut } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+      await signOut(auth); location.reload();
+    };
+  } else {
+    name.textContent = '';
+    link.textContent = 'Login';
+    link.href = 'pages/login.html';
+    link.onclick = null;
+  }
+});
+
+// ── Featured products — LIVE from Firestore
+const grid = document.getElementById('featured-grid');
+const q = query(collection(db, 'products'), orderBy('createdAt', 'desc'), limit(8));
+
+onSnapshot(q, snap => {
+  if (snap.empty) {
+    grid.innerHTML = `<p style="color:var(--muted);grid-column:1/-1;">No products yet. Add some from the <a href="admin/index.html" style="color:var(--green)">Admin Panel</a>.</p>`;
+    return;
+  }
+  grid.innerHTML = snap.docs.map(doc => {
+    const p = { id: doc.id, ...doc.data() };
+    const thumb = p.imageUrl
+      ? `<div class="product-img"><img src="${p.imageUrl}" alt="${p.name}" loading="lazy"/></div>`
+      : `<div class="product-img">${p.emoji || '🛒'}</div>`;
+    const stockOk = p.stock > 0;
+    return `
+      <div class="product-card" onclick="location.href='pages/product-detail.html?id=${p.id}'">
+        ${thumb}
+        <div class="product-body">
+          <span class="product-cat">${p.category}</span>
+          <div class="product-name">${p.name}</div>
+          <div class="product-desc">${p.description || ''}</div>
+          <div class="product-meta">
+            <span class="product-price">₹${p.price}</span>
+            <span class="stock-badge ${stockOk ? 'in-stock' : 'out-stock'}">${stockOk ? `${p.stock} left` : 'Out of stock'}</span>
+          </div>
+          <button class="btn-add" ${stockOk ? '' : 'disabled'} onclick="event.stopPropagation(); window._addToCart('${p.id}','${p.name}','${p.emoji||'🛒'}',${p.price},'${p.imageUrl||''}')">
+            ${stockOk ? '+ Add to Cart' : 'Out of Stock'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+});
+
+// expose addToCart globally for inline onclick
+window._addToCart = addToCart;
+</script>
+
+<script>
+function goShop(cat) { location.href = `pages/products.html?cat=${cat}`; }
+</script>
+</body>
+</html>

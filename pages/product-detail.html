@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Product — FreshMart</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="orders.html">My Orders</a>
+    <a href="login.html" id="auth-link">Login</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <a class="nav-cart" href="cart.html">🛒 <span id="cart-count">0</span></a>
+  </div>
+</nav>
+
+<div id="detail-root">
+  <div class="loader" style="padding:80px"><div class="spinner"></div></div>
+</div>
+
+<footer class="footer">🥦 FreshMart — College E-Commerce Project</footer>
+
+<script type="module">
+import { db }                  from '../js/firebase-config.js';
+import { doc, getDoc }         from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { addToCart }           from '../js/cart.js';
+import { initNav }             from '../js/auth-nav.js';
+
+initNav('../');
+
+const id = new URLSearchParams(location.search).get('id');
+if (!id) { location.href = 'products.html'; }
+
+const snap = await getDoc(doc(db, 'products', id));
+if (!snap.exists()) {
+  document.getElementById('detail-root').innerHTML = `<div class="empty"><div class="empty-icon">😕</div><h3>Product not found</h3><a href="products.html">← Back to shop</a></div>`;
+} else {
+  const p = { id: snap.id, ...snap.data() };
+  const stockOk = p.stock > 0;
+  const imgHtml = p.imageUrl
+    ? `<div class="detail-img"><img src="${p.imageUrl}" alt="${p.name}"/></div>`
+    : `<div class="detail-img">${p.emoji || '🛒'}</div>`;
+
+  document.title = `${p.name} — FreshMart`;
+  document.getElementById('detail-root').innerHTML = `
+    <div class="detail-wrap">
+      ${imgHtml}
+      <div class="detail-info">
+        <div class="detail-meta">
+          <span class="detail-tag">${p.category}</span>
+          <span class="stock-badge ${stockOk ? 'in-stock' : 'out-stock'}">${stockOk ? `${p.stock} in stock` : 'Out of stock'}</span>
+        </div>
+        <h1>${p.name}</h1>
+        <div class="detail-price">₹${p.price}</div>
+        <p class="detail-desc">${p.description || 'No description available.'}</p>
+        <button class="btn-cart-big" ${stockOk ? '' : 'disabled'} id="add-btn">
+          ${stockOk ? '🛒 Add to Cart' : 'Out of Stock'}
+        </button>
+        <a href="products.html" style="display:block;text-align:center;color:var(--muted);font-size:.9rem;">← Continue Shopping</a>
+      </div>
+    </div>`;
+
+  if (stockOk) {
+    document.getElementById('add-btn').onclick = () => addToCart(p.id, p.name, p.emoji||'🛒', p.price, p.imageUrl||'');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin Login — FreshMart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #1a8c4e; --green-light: #25c26e; --green-pale: #e8f8f0;
+      --dark: #0f1a12;  --text: #2c3e35; --muted: #7a8f82;
+      --border: #d4e8db; --red: #e53e3e;
+      --font-h: 'Syne', sans-serif; --font-b: 'DM Sans', sans-serif;
+    }
+    body {
+      font-family: var(--font-b);
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f1a12 0%, #1a3a22 50%, #0f1a12 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      position: relative; overflow: hidden;
+    }
+    /* decorative background circles */
+    body::before, body::after {
+      content: ''; position: absolute; border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,194,110,0.08), transparent 70%);
+      pointer-events: none;
+    }
+    body::before { width: 600px; height: 600px; top: -150px; left: -150px; }
+    body::after  { width: 500px; height: 500px; bottom: -100px; right: -100px; }
+
+    .card {
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(20px);
+      border: 1.5px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      padding: 48px;
+      width: 100%; max-width: 440px;
+      position: relative; z-index: 1;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    }
+    .logo {
+      text-align: center; margin-bottom: 32px;
+    }
+    .logo-icon {
+      font-size: 2.4rem; display: block; margin-bottom: 8px;
+    }
+    .logo h1 {
+      font-family: var(--font-h); font-size: 1.8rem; font-weight: 800;
+      color: var(--green-light); letter-spacing: -0.5px;
+    }
+    .logo p { color: rgba(255,255,255,0.35); font-size: 0.85rem; margin-top: 4px; }
+
+    /* TABS */
+    .tabs {
+      display: flex; background: rgba(255,255,255,0.05);
+      border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 32px;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px; border: none; background: transparent;
+      color: rgba(255,255,255,0.45); font-family: var(--font-h);
+      font-weight: 700; font-size: 0.9rem; border-radius: 9px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--green); color: #fff;
+      box-shadow: 0 4px 14px rgba(26,140,78,0.4);
+    }
+
+    /* FORM */
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; font-size: 0.82rem; font-weight: 600;
+      color: rgba(255,255,255,0.5); margin-bottom: 7px; letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .form-group input {
+      width: 100%; padding: 13px 16px;
+      background: rgba(255,255,255,0.06);
+      border: 1.5px solid rgba(255,255,255,0.10);
+      border-radius: 12px; color: #fff; font-size: 0.95rem;
+      font-family: var(--font-b); outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input::placeholder { color: rgba(255,255,255,0.2); }
+    .form-group input:focus { border-color: var(--green-light); }
+
+    .btn-submit {
+      width: 100%; padding: 14px;
+      background: var(--green); color: #fff;
+      border: none; border-radius: 12px;
+      font-family: var(--font-h); font-weight: 700; font-size: 1rem;
+      cursor: pointer; transition: all 0.2s; margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+    .btn-submit:hover { background: #146b3a; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(26,140,78,0.35); }
+    .btn-submit:disabled { background: #555; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .msg {
+      min-height: 20px; text-align: center;
+      font-size: 0.88rem; font-weight: 600;
+      margin-top: 14px; padding: 10px 14px;
+      border-radius: 8px; display: none;
+    }
+    .msg.show { display: block; }
+    .msg.err  { background: rgba(229,62,62,0.15); color: #fc8181; border: 1px solid rgba(229,62,62,0.3); }
+    .msg.ok   { background: rgba(37,194,110,0.15); color: var(--green-light); border: 1px solid rgba(37,194,110,0.3); }
+
+    .divider { text-align: center; color: rgba(255,255,255,0.2); font-size: 0.8rem; margin: 18px 0; }
+
+    .back-link {
+      display: block; text-align: center; margin-top: 20px;
+      color: rgba(255,255,255,0.3); font-size: 0.85rem; text-decoration: none;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: rgba(255,255,255,0.6); }
+
+    .spinner-inline {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+      border-radius: 50%; animation: spin 0.6s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <span class="logo-icon">🥦</span>
+    <h1>FreshMart Admin</h1>
+    <p>Secure admin access panel</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-login-btn" onclick="switchTab('login')">🔑 Login</button>
+    <button class="tab-btn" id="tab-signup-btn" onclick="switchTab('signup')">📝 Sign Up</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="tab-pane active" id="pane-login">
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="login-email" placeholder="admin@freshmart.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••••"/>
+    </div>
+    <button class="btn-submit" id="login-btn" onclick="doLogin()">Login to Dashboard →</button>
+    <div class="msg" id="login-msg"></div>
+  </div>
+
+  <!-- SIGN UP -->
+  <div class="tab-pane" id="pane-signup">
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="signup-name" placeholder="Admin Name"/>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="signup-email" placeholder="admin@freshmart.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="signup-password" placeholder="Min. 6 characters"/>
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input type="password" id="signup-confirm" placeholder="Re-enter password"/>
+    </div>
+    <button class="btn-submit" id="signup-btn" onclick="doSignup()">Create Admin Account →</button>
+    <div class="msg" id="signup-msg"></div>
+  </div>
+
+  <a href="../index.html" class="back-link">← Back to Store</a>
+</div>
+
+<!-- Firebase COMPAT SDK (required for SHA-256 + simple Firestore usage) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script>
+  // ── Firebase Init ──────────────────────────────────────────────
+  firebase.initializeApp({
+    apiKey:            "AIzaSyDy5mNs1SoTTJH2Z8RaxExunpzj3Flog8A",
+    authDomain:        "ecommerce-web-66bdf.firebaseapp.com",
+    projectId:         "ecommerce-web-66bdf",
+    storageBucket:     "ecommerce-web-66bdf.firebasestorage.app",
+    messagingSenderId: "381121910130",
+    appId:             "1:381121910130:web:276ad273effb50048539eb"
+  });
+  const db = firebase.firestore();
+
+  // ── Already logged in? Redirect immediately ────────────────────
+  if (localStorage.getItem('adminLoggedIn') === 'true') {
+    location.replace('index.html');
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('pane-' + tab).classList.add('active');
+    document.getElementById('tab-' + tab + '-btn').classList.add('active');
+    clearMsgs();
+  }
+
+  function clearMsgs() {
+    ['login-msg','signup-msg'].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = 'msg'; el.textContent = '';
+    });
+  }
+
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg show ' + type;
+  }
+
+  function setLoading(btnId, loading, defaultText) {
+    const btn = document.getElementById(btnId);
+    btn.disabled = loading;
+    btn.innerHTML = loading ? '<span class="spinner-inline"></span>Please wait…' : defaultText;
+  }
+
+  // ── SHA-256 Hash (Web Crypto API — built into all browsers) ────
+  async function sha256(message) {
+    const msgBuffer = new TextEncoder().encode(message);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    const hashArray  = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // ── LOGIN ──────────────────────────────────────────────────────
+  async function doLogin() {
+    const email    = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+
+    if (!email || !password) {
+      showMsg('login-msg', '⚠️ Please enter both email and password.', 'err'); return;
+    }
+
+    setLoading('login-btn', true, 'Login to Dashboard →');
+
+    try {
+      // Query admin_credentials by email
+      const snap = await db.collection('admin_credentials')
+        .where('email', '==', email)
+        .where('status', '==', 'active')
+        .limit(1)
+        .get();
+
+      if (snap.empty) {
+        showMsg('login-msg', '❌ No admin account found with this email.', 'err');
+        setLoading('login-btn', false, 'Login to Dashboard →'); return;
+      }
+
+      const adminDoc  = snap.docs[0];
+      const adminData = adminDoc.data();
+      const inputHash = await sha256(password);
+
+      if (inputHash !== adminData.passwordHash) {
+        showMsg('login-msg', '❌ Incorrect password. Please try again.', 'err');
+        setLoading('login-btn', false, 'Login to Dashboard →'); return;
+      }
+
+      // ✅ Credentials match — set session
+      localStorage.setItem('adminLoggedIn', 'true');
+      localStorage.setItem('adminEmail',    adminData.email);
+      localStorage.setItem('adminId',       adminDoc.id);
+      localStorage.setItem('adminName',     adminData.name || 'Admin');
+
+      showMsg('login-msg', '✅ Login successful! Redirecting…', 'ok');
+      setTimeout(() => location.replace('index.html'), 1000);
+
+    } catch (e) {
+      showMsg('login-msg', '❌ Error: ' + e.message, 'err');
+      setLoading('login-btn', false, 'Login to Dashboard →');
+    }
+  }
+
+  // ── SIGN UP ────────────────────────────────────────────────────
+  async function doSignup() {
+    const name     = document.getElementById('signup-name').value.trim();
+    const email    = document.getElementById('signup-email').value.trim().toLowerCase();
+    const password = document.getElementById('signup-password').value;
+    const confirm  = document.getElementById('signup-confirm').value;
+
+    if (!name || !email || !password || !confirm) {
+      showMsg('signup-msg', '⚠️ Please fill all fields.', 'err'); return;
+    }
+    if (password.length < 6) {
+      showMsg('signup-msg', '⚠️ Password must be at least 6 characters.', 'err'); return;
+    }
+    if (password !== confirm) {
+      showMsg('signup-msg', '❌ Passwords do not match.', 'err'); return;
+    }
+
+    setLoading('signup-btn', true, 'Create Admin Account →');
+
+    try {
+      // Check if email already exists
+      const existing = await db.collection('admin_credentials')
+        .where('email', '==', email).limit(1).get();
+
+      if (!existing.empty) {
+        showMsg('signup-msg', '❌ An admin account with this email already exists.', 'err');
+        setLoading('signup-btn', false, 'Create Admin Account →'); return;
+      }
+
+      const passwordHash = await sha256(password);
+
+      await db.collection('admin_credentials').add({
+        name,
+        email,
+        passwordHash,
+        status:    'active',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      showMsg('signup-msg', '✅ Admin account created! Please login.', 'ok');
+      // Clear fields and switch to login tab
+      ['signup-name','signup-email','signup-password','signup-confirm'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      setTimeout(() => switchTab('login'), 1500);
+
+    } catch (e) {
+      showMsg('signup-msg', '❌ Error: ' + e.message, 'err');
+    }
+
+    setLoading('signup-btn', false, 'Create Admin Account →');
+  }
+
+  // ── Enter key support ──────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const loginActive = document.getElementById('pane-login').classList.contains('active');
+    if (loginActive) doLogin();
+    else doSignup();
+  });
+</script>
+</body>
+</html>

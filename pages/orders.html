@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>My Orders — FreshMart</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="orders.html" class="active">My Orders</a>
+    <a href="login.html" id="auth-link">Login</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <a class="nav-cart" href="cart.html">🛒 <span id="cart-count">0</span></a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <h1 class="page-title">My Orders 📦</h1>
+  <div id="orders-body"><div class="loader"><div class="spinner"></div></div></div>
+</div>
+
+<footer class="footer">🥦 FreshMart — College E-Commerce Project</footer>
+
+<script type="module">
+import { auth }                    from '../js/firebase-config.js';
+import { db }                      from '../js/firebase-config.js';
+import { collection, query, where,
+         onSnapshot }             from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { onAuthStateChanged }      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { initNav }                 from '../js/auth-nav.js';
+
+initNav('../');
+
+const body = document.getElementById('orders-body');
+
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    body.innerHTML = `<div class="empty"><div class="empty-icon">🔒</div><h3>Please login</h3><p><a href="login.html">Login to view your orders</a></p></div>`;
+    return;
+  }
+
+  const q = query(
+    collection(db, 'orders'),
+    where('userId', '==', user.uid)
+  );
+
+  onSnapshot(q, snap => {
+    if (snap.empty) {
+      body.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><h3>No orders yet</h3><p><a href="products.html">Start shopping →</a></p></div>`;
+      return;
+    }
+    const docs = snap.docs.sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0));
+    body.innerHTML = docs.map(doc => {
+      const o = doc.data();
+      const date = o.createdAt?.toDate?.()?.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) || 'Just now';
+      const items = (o.items||[]).map(i => `${i.emoji||''} ${i.name} ×${i.qty}`).join(' &nbsp;·&nbsp; ');
+      return `
+        <div class="order-card">
+          <div class="order-header">
+            <span class="order-id">Order #${doc.id.slice(-8).toUpperCase()}</span>
+            <span class="order-status s-${o.status}">${o.status.toUpperCase()}</span>
+          </div>
+          <div style="color:var(--muted);font-size:.85rem;margin-bottom:8px;">📅 ${date}</div>
+          <div class="order-items">${items}</div>
+          <div class="order-total">Total: ₹${o.total}</div>
+        </div>`;
+    }).join('');
+  }, err => {
+    body.innerHTML = `<p style="color:red">Error: ${err.message}</p>`;
+  });
+});
+</script>
+</body>
+</html>

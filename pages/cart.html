@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Cart — FreshMart</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="orders.html">My Orders</a>
+    <a href="login.html" id="auth-link">Login</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-username"></span>
+    <a class="nav-cart" href="cart.html">🛒 <span id="cart-count">0</span></a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+  <h1 class="page-title">Your Cart 🛒</h1>
+  <div id="cart-body"></div>
+</div>
+
+<footer class="footer">🥦 FreshMart — College E-Commerce Project</footer>
+
+<script type="module">
+import { auth }                        from '../js/firebase-config.js';
+import { db }                          from '../js/firebase-config.js';
+import { collection, addDoc,
+         serverTimestamp }             from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { onAuthStateChanged }          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getCart, saveCart, updateQty,
+         removeFromCart, cartTotal,
+         clearCart, showToast,
+         updateCartBadge }             from '../js/cart.js';
+import { initNav }                     from '../js/auth-nav.js';
+
+initNav('../');
+
+function render() {
+  const cart = getCart();
+  const body = document.getElementById('cart-body');
+
+  if (cart.length === 0) {
+    body.innerHTML = `<div class="empty"><div class="empty-icon">🛒</div><h3>Your cart is empty</h3><p><a href="products.html">← Start shopping</a></p></div>`;
+    return;
+  }
+
+  body.innerHTML = cart.map(item => {
+    const thumb = item.imageUrl
+      ? `<div class="cart-thumb"><img src="${item.imageUrl}" alt="${item.name}"/></div>`
+      : `<div class="cart-thumb">${item.emoji}</div>`;
+    return `
+      <div class="cart-item" id="ci-${item.id}">
+        <div class="cart-left">
+          ${thumb}
+          <div>
+            <div class="cart-name">${item.name}</div>
+            <div class="cart-sub">₹${item.price} each</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="change('${item.id}',-1)">−</button>
+            <strong>${item.qty}</strong>
+            <button class="qty-btn" onclick="change('${item.id}',+1)">+</button>
+          </div>
+          <span class="cart-price">₹${item.price * item.qty}</span>
+          <button class="remove-btn" onclick="remove('${item.id}')">✕</button>
+        </div>
+      </div>`;
+  }).join('') + `
+    <div class="cart-summary">
+      <div class="cart-summary-row">
+        <span class="cart-total-label">${cart.length} item(s)</span>
+        <div>
+          <span class="cart-total-label">Total: </span>
+          <span class="cart-total-val">₹${cartTotal()}</span>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn-order" onclick="placeOrder()">✅ Place Order</button>
+      </div>
+    </div>`;
+}
+
+window.change = (id, d) => { updateQty(id, d); render(); };
+window.remove = (id) => { removeFromCart(id); render(); };
+
+window.placeOrder = async () => {
+  const user = auth.currentUser;
+  if (!user) {
+    showToast('⚠️ Please login to place an order!', 'red');
+    setTimeout(() => location.href = 'login.html', 1400);
+    return;
+  }
+  const cart = getCart();
+  if (!cart.length) return;
+
+  try {
+    await addDoc(collection(db, 'orders'), {
+      userId:    user.uid,
+      userEmail: user.email,
+      userName:  user.displayName || '',
+      items:     cart,
+      total:     cartTotal(),
+      status:    'pending',
+      createdAt: serverTimestamp()
+    });
+    clearCart();
+    showToast('✅ Order placed successfully!', 'green');
+    setTimeout(() => location.href = 'orders.html', 1500);
+  } catch (e) {
+    showToast('❌ ' + e.message, 'red');
+  }
+};
+
+render();
+</script>
+</body>
+</html>

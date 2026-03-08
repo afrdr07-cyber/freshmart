@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Login — FreshMart</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="../index.html" class="nav-brand">🥦 FreshMart</a>
+  <div class="nav-links"><a href="../index.html">Home</a><a href="products.html">Shop</a></div>
+  <div class="nav-right"><a class="nav-cart" href="cart.html">🛒 <span id="cart-count">0</span></a></div>
+</nav>
+
+<div class="auth-page">
+  <div class="auth-box">
+    <h2>Welcome back 👋</h2>
+    <p>Login to your FreshMart account</p>
+
+    <div class="form-group"><label>Email</label><input type="email" id="email" placeholder="you@email.com"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="password" placeholder="••••••••"/></div>
+
+    <button class="btn-full" id="login-btn">Login →</button>
+    <p class="msg" id="msg"></p>
+    <div class="auth-switch">No account? <a href="signup.html">Sign up</a></div>
+  </div>
+</div>
+
+<script type="module">
+import { auth }                          from '../js/firebase-config.js';
+import { signInWithEmailAndPassword }    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { updateCartBadge }               from '../js/cart.js';
+
+updateCartBadge();
+
+document.getElementById('login-btn').onclick = async () => {
+  const email = document.getElementById('email').value.trim();
+  const pass  = document.getElementById('password').value;
+  const msg   = document.getElementById('msg');
+  msg.textContent = '';
+
+  if (!email || !pass) { msg.className='msg err'; msg.textContent='Please fill all fields.'; return; }
+
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+    msg.className = 'msg ok'; msg.textContent = '✅ Logged in! Redirecting…';
+    setTimeout(() => location.href = '../index.html', 1200);
+  } catch(e) {
+    msg.className = 'msg err';
+    msg.textContent = e.code === 'auth/invalid-credential' ? '❌ Wrong email or password.' : '❌ ' + e.message;
+  }
+};
+
+document.getElementById('password').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('login-btn').click(); });
+</script>
+</body>
+</html>
